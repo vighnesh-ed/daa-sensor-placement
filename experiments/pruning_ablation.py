@@ -11,13 +11,20 @@ import matplotlib.pyplot as plt
 
 from sensorplace import erdos_renyi, exact_branch_and_bound
 
-SIZES = (20,  30, 40, 50)
+SIZES = (20, 30, 40, 50)
 MODES = {
     "no_pruning": (False, False),
     "degree1_only": (True, False),
     "bound_only": (False, True),
     "both": (True, True),
 }
+
+
+def savings(rows):
+    """{n: {mode: how many times fewer search nodes than with no pruning}}"""
+    nodes = {(r["n"], r["mode"]): r["nodes"] for r in rows}
+    return {n: {mode: nodes[n, "no_pruning"] / nodes[n, mode] for mode in MODES}
+            for n in sorted({r["n"] for r in rows})}
 
 
 def run(output_dir="figures", time_limit=5.0, seed=7):
@@ -50,19 +57,27 @@ def run(output_dir="figures", time_limit=5.0, seed=7):
         writer.writerows(rows)
 
     fig, ax = plt.subplots(figsize=(9, 5))
-    for label in MODES:
+    width = 0.2                              # four bars per graph size
+    for i, label in enumerate(MODES):
         selected = [r for r in rows if r["mode"] == label]
-        ax.plot([r["n"] for r in selected], [r["nodes"] for r in selected],
-                marker="o", label=label)
+        bars = ax.bar([k + (i - 1.5) * width for k in range(len(SIZES))],
+                      [r["nodes"] for r in selected], width, label=label)
+        ax.bar_label(bars, fontsize=7)
     ax.set_yscale("log")
+    ax.set_xticks(range(len(SIZES)))
+    ax.set_xticklabels(SIZES)
     ax.set_xlabel("Number of vertices (n)")
     ax.set_ylabel("Recursive search nodes (log scale)")
     ax.set_title("Effect of pruning rules on exact vertex-cover search")
-    ax.grid(True, which="both", alpha=0.3)
+    ax.grid(True, axis="y", alpha=0.3)
+    ax.set_axisbelow(True)
     ax.legend()
     fig.tight_layout()
     fig.savefig(output / "pruning_ablation.png", dpi=200)
     plt.close(fig)
+    print("Times fewer search nodes than with no pruning:")
+    for n, by_mode in savings(rows).items():
+        print(f"  n={n}: " + "  ".join(f"{m} {x:.1f}x" for m, x in by_mode.items()))
     print(f"Saved {csv_path} and {output / 'pruning_ablation.png'}")
     return rows
 

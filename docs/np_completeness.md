@@ -1,7 +1,7 @@
 # NP-Completeness of Vertex Cover
 
 - Owner: Person 2
-- Status: argument written, ILP timing answer (task 2.5) added. Still to do: a teammate reads it through
+- Status: argument (task 2.1) and ILP timing answer (task 2.5) written. Not done: a teammate read-through, the literature review (Task L), and the LP relaxation stretch goal (task 2.6)
 - Plan reference: PROJECT_PLAN.md, section 6 (Person 2), tasks 2.1 (write the NP-completeness argument) and 2.5 (ILP running time)
 
 Notation: G = (V, E) is a graph, n = |V|. A *vertex cover* is a set of vertices touching every edge, an *independent set* is a set of vertices with no edge between any two of them, and a *clique* is a set of vertices with an edge between every two of them. The complement graph Ḡ has the same vertices as G and an edge exactly where G has none (written `complement_edges` in `sensorplace/ilp_models.py`).
@@ -96,7 +96,7 @@ What it implies: if anyone finds a polynomial-time algorithm for VERTEX COVER (o
 
 ## (f) Does the ILP scale better or worse than the exact search? (task 2.5)
 
-Numbers from `results.csv` (`python -m experiments.benchmark`), summarised by `python -m experiments.ilp_runtime`; picture in `figures/ilp_runtime.png`. Times are from one laptop, so the comparison between columns matters, not the absolute values, and they move by tens of percent between runs. The **exact search is stopped after 60 seconds** (`TIME_LIMIT` in `experiments/benchmark.py`); the ILP has no limit. The two are compared **only on graphs that both finished**: every mean below is over those graphs, and a stopped run is reported separately. TataNld is the largest real network (143 vertices).
+Numbers from `results.csv` (`python -m experiments.benchmark`), summarised by `python -m experiments.ilp_runtime`; picture in `figures/ilp_runtime.png`. Times are from one laptop, so the comparison between columns matters, not the absolute values, and they move between runs (by up to about a factor of 2, for example when the laptop runs on battery). The **exact search is stopped after 60 seconds** (`TIME_LIMIT` in `experiments/benchmark.py`); the ILP has no limit. The two are compared **only on graphs that both finished**: every mean below is over those graphs, and a stopped run is reported separately. TataNld is the largest real network (143 vertices).
 
 | Family | Vertices | Graphs both finished | ILP (CBC), mean | Exact search, mean |
 |---|---|---|---|---|
@@ -114,4 +114,4 @@ Numbers from `results.csv` (`python -m experiments.benchmark`), summarised by `p
 
 So, from these experiments: for the networks we care about (hub-heavy and real), the exact search is the better tool for the unweighted problem. On grids the ILP is better from about 100 vertices. The ILP proved the optimum on all 46 graphs (with no time limit), the exact search on 45 (within 60 s), and the ILP is the only one of the two that handles different sensor prices without changes.
 
-**Against the early observations.** "Very fast on hub-heavy graphs" holds. "Times out around 160 vertices on random graphs with average degree 8" depends on the limit: with the 5-second limit used before, all three graphs timed out; with 60 seconds, one of three does. The early observations also missed that the exact search slows down sharply on grids (1.2 seconds at 144 vertices), which have few links per machine. Number of links alone does not decide how hard a graph is either: in Person 3's separate run (`figures/exact_search_wall.csv`, one graph per point, 10-second limit), at n=160 and a similar number of links (624 and 631) the hub-heavy graph takes 0.17 s and the random one does not finish.
+**Against the early observations.** "Very fast on hub-heavy graphs" holds. "Times out around 160 vertices on random graphs with average degree 8" depends on the limit: with the 5-second limit used before, all three graphs timed out; with 60 seconds, one of three does. The early observations also missed that the exact search slows down sharply on grids (1.2 seconds at 144 vertices), which have few links per machine. Number of links alone does not decide how hard a graph is either: in Person 3's separate run (`figures/exact_search_wall.csv`, one graph per point, 10-second limit), at n=160 and a similar number of links (624 and 631) the hub-heavy graph takes 0.25 s and the random one does not finish.

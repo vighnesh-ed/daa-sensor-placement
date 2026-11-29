@@ -1,12 +1,17 @@
 """Tests for the helper functions behind the weighted, greedy-counterexample,
 approximation-ratio and ILP-runtime experiments."""
 from itertools import combinations
+from pathlib import Path
 
 import pytest
 
 from experiments.approx_ratio import graph_ratios, mean_ratios
 from experiments.greedy_counterexample import best_greedy_run, brute_force_cover
 from experiments.ilp_runtime import finished
+from experiments.local_search_comparison import summary
+from experiments.pruning_ablation import MODES, savings
+from experiments.search_tree import report
+from experiments.wall import first_over, growth_per_10
 from experiments.weighted import make_costs, total_cost, weighted_greedy
 from sensorplace import erdos_renyi, greedy_degree, ilp, is_cover
 
@@ -75,3 +80,29 @@ def test_ratios_per_graph_and_per_size():
 def test_runs_that_hit_the_time_limit_are_left_out():
     rows = [dict(exact_finished="True", seed="1"), dict(exact_finished="False", seed="2")]
     assert [r["seed"] for r in finished(rows)] == ["1"]
+
+
+def test_local_search_summary_counts():
+    rows = [dict(greedy_size=8, local_search_size=7, exact_size=7),
+            dict(greedy_size=7, local_search_size=7, exact_size=7),
+            dict(greedy_size=8, local_search_size=8, exact_size=7)]
+    assert summary(rows) == {"graphs": 3, "greedy optimal": 1,
+                             "local search smaller than greedy": 1,
+                             "local search optimal": 2}
+
+
+def test_savings_are_relative_to_no_pruning():
+    rows = [dict(n=20, mode=m, nodes=x) for m, x in zip(MODES, (100, 20, 50, 10))]
+    assert savings(rows) == {20: dict(zip(MODES, (1, 5, 2, 10)))}
+
+
+def test_wall_growth_ignores_stopped_runs():
+    rows = [dict(n=20, seconds=1.0, finished=True), dict(n=40, seconds=4.0, finished=True),
+            dict(n=60, seconds=10.0, finished=False)]
+    assert growth_per_10(rows) == [(20, 40, 2.0)]        # x4 over 20 vertices = x2 per 10
+    assert first_over(rows, 5.0) == 60 and first_over(rows, 50.0) is None
+
+
+def test_search_tree_in_the_doc_is_the_generated_one():
+    doc = Path("docs/exact_search.md").read_text(encoding="utf-8")
+    assert report() in doc

@@ -1,0 +1,52 @@
+Start (no flow):
+    link  capacity  residual ->  residual <-  net flow
+    s-a   3         3            3            0
+    s-b   4         4            4            0
+    a-c   3         3            3            0
+    a-d   3         3            3            0
+    b-c   2         2            2            0
+    b-d   1         1            1            0
+    c-t   3         3            3            0
+    d-t   4         4            4            0
+
+Step 1: path s -> a -> c -> t
+    room on each link: s->a 3, a->c 3, c->t 3   bottleneck: 3   flow so far: 3
+    link  capacity  residual ->  residual <-  net flow
+    s-a   3         0            6            3 s->a
+    s-b   4         4            4            0
+    a-c   3         0            6            3 a->c
+    a-d   3         3            3            0
+    b-c   2         2            2            0
+    b-d   1         1            1            0
+    c-t   3         0            6            3 c->t
+    d-t   4         4            4            0
+
+Step 2: path s -> b -> d -> t
+    room on each link: s->b 4, b->d 1, d->t 4   bottleneck: 1   flow so far: 4
+    link  capacity  residual ->  residual <-  net flow
+    s-a   3         0            6            3 s->a
+    s-b   4         3            5            1 s->b
+    a-c   3         0            6            3 a->c
+    a-d   3         3            3            0
+    b-c   2         2            2            0
+    b-d   1         0            2            1 b->d
+    c-t   3         0            6            3 c->t
+    d-t   4         3            5            1 d->t
+
+Step 3: path s -> b -> c -> a -> d -> t
+    room on each link: s->b 3, b->c 2, c->a 6, a->d 3, d->t 3   bottleneck: 2   flow so far: 6
+    UNDO: 3 units were flowing a->c; sending 2 the other way leaves 1
+    link  capacity  residual ->  residual <-  net flow
+    s-a   3         0            6            3 s->a
+    s-b   4         1            7            3 s->b
+    a-c   3         2            4            1 a->c
+    a-d   3         1            5            2 a->d
+    b-c   2         0            4            2 b->c
+    b-d   1         0            2            1 b->d
+    c-t   3         0            6            3 c->t
+    d-t   4         1            7            3 d->t
+
+No path from s to t is left.
+Still reachable from s: {s, b}
+Cut (links leaving that set): s-a (capacity 3), b-c (capacity 2), b-d (capacity 1)
+Cut capacity: 3 + 2 + 1 = 6   Flow value: 6   Equal: True

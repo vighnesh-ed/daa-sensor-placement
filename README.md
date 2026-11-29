@@ -29,13 +29,13 @@ The project also produces a survey and experimental comparison paper on sensor/m
 2. **Greedy:** repeatedly instrument the machine with the most unmonitored links. No guarantee, but often strong in practice.
 3. **Exact branch-and-bound:** backtracking search with pruning (degree-1 rule and a lower bound).
 4. **Integer Linear Programming:** solved with PuLP and the CBC solver; also handles per-machine sensor costs.
-5. *(Planned)* **Local search** that improves a greedy solution.
+5. **Local search** that improves a greedy solution by dropping redundant sensors and trying 2-for-1 swaps. No guarantee of optimality.
 
 **Attacker isolation:** Edmonds-Karp max-flow, with the min-cut giving the cheapest set of links to remove. With unit capacities, the flow value counts independent attack routes.
 
 **Theory:** proof of the 2-approximation guarantee, NP-completeness of Vertex Cover (via Clique), and the equivalence of Vertex Cover, Independent Set and Clique, shown as ILP models.
 
-**Experiments:** all solvers are benchmarked on three synthetic graph families (hub-heavy, random, grid) across increasing sizes, plus real network topologies (e.g. from the Internet Topology Zoo), measuring solution quality (ratio to optimal) and running time.
+**Experiments:** all solvers are benchmarked on three synthetic graph families (hub-heavy, random, grid) across increasing sizes, plus 11 real network topologies (Internet Topology Zoo networks from the TopoHub package), measuring solution quality (ratio to optimal) and running time.
 
 ## Syllabus mapping
 
@@ -52,7 +52,7 @@ The project also produces a survey and experimental comparison paper on sensor/m
 sensorplace/     library code: graph generators, solvers, min-cut, ILP models, visualisation
 tests/           correctness tests (brute force and NetworkX cross-checks)
 experiments/     benchmark and experiment scripts; run as: python -m experiments.<name>
-data/            real topology files
+data/            optional GraphML topologies (none stored; the real networks come from the topohub package)
 docs/            proofs and write-ups (approximation, NP-completeness, exact search, flow, complexity)
 docs/literature/ per-person literature reviews for the paper
 figures/         generated plots and network drawings
@@ -102,11 +102,12 @@ Work is split into four areas of roughly equal effort. Details, tasks, and deadl
 - [x] Proof: NP-completeness of Vertex Cover
 - [x] ILP models for Vertex Cover, Independent Set, Clique
 - [x] Full benchmark across graph families (`results.csv`)
-- [ ] Plots: approximation ratio (done), exact-search scaling, ILP runtime (done), pruning ablation
+- [x] Plots: approximation ratio, exact-search scaling, ILP runtime, pruning ablation
 - [x] Weighted sensor-cost experiment
-- [ ] Local-search solver
-- [ ] Campus network scenario and visualisation
-- [ ] Report and demo
+- [x] Local-search solver
+- [x] Campus network scenario and visualisation
+- [x] Demo script (`docs/demo.md`; not yet rehearsed)
+- [ ] Report
 - [ ] Literature reviews (one per person, 8 to 10 sources each)
 - [x] Real-topology benchmark (11 Topology Zoo networks via TopoHub)
 - [ ] Venue and deadline confirmed
@@ -115,7 +116,40 @@ Work is split into four areas of roughly equal effort. Details, tasks, and deadl
 
 ## Results
 
-*To be filled in from `results.csv` and `figures/` once the benchmark has been run.*
+All numbers come from scripts: `results.csv` (46 graphs: 35 synthetic and 11 real networks), `weighted_results.csv` and the CSV files in `figures/`. The exact search had a 60-second limit in the benchmark; the ILP had none.
+
+**Guaranteed versus greedy.** Greedy used fewer sensors than the 2-approximation on all 46 graphs and was optimal on 16 of them. The 2-approximation was never optimal, and on two real networks (Roedunet, Ulaknet) it reached its worst case of exactly twice the optimum. Sizes divided by the optimum, as mean (worst graph):
+
+| Family | 2-approximation | Greedy |
+|---|---|---|
+| hub-heavy | 1.595 (1.889) | 1.031 (1.100) |
+| random | 1.367 (1.538) | 1.039 (1.074) |
+| grid | 1.804 (2.000) | 1.117 (1.188) |
+| real | 1.670 (2.000) | 1.039 (1.182) |
+
+![Approximation ratio per family](figures/approx_ratio.png)
+
+**Exact methods.** There is no single winner. On hub-heavy and real networks the exact search takes under 1 ms and the ILP 21 to 44 ms. On grids the ILP takes over between 64 and 100 vertices. On random graphs (average degree 8) the exact search is faster up to 120 vertices; at 160 the ILP is about 3.3 times faster on the two graphs both finished, and the exact search **times out at 60 seconds on the third**, so we make no claim that the ILP scales better there.
+
+![ILP and exact search running times](figures/ilp_runtime.png)
+
+**What makes the exact search fast, and where it stops.** At n=50 the degree-1 rule alone cuts the search from 17927 nodes to 41 (both rules: 33). Random graphs get 2 to 3 times slower per 10 vertices. Where the "wall" is depends on the time limit (10 s in the plot below).
+
+![Search nodes with and without pruning](figures/pruning_ablation.png)
+![Exact search time against graph size](figures/exact_search_wall.png)
+
+**Local search.** On 15 small random graphs it improved on greedy 3 times and matched the optimum on 14 (greedy alone: 11). It was not run on the benchmark graphs.
+
+**Prices.** When core machines cost 5 and the others 1, the cheapest placement (ILP) costs on average 16.3% less than the smallest placement on hub-heavy graphs and 16.6% less on random ones.
+
+![Total sensor cost](figures/weighted.png)
+
+**Campus network.** Unrestricted, the optimum is 4 sensors, but one of them is on "internet", which a company cannot instrument. With "internet" forbidden the optimum is **5** (greedy, exact search and ILP agree; the 2-approximation uses 6 in both cases). To isolate workstation-01 from the database the cheapest cut is its two links, cost 4, equal to the maximum flow; there are 2 edge-disjoint attack paths.
+
+![Campus sensor placement](figures/campus_sensor_placement.png)
+![Campus minimum cut](figures/campus_min_cut.png)
+
+The limits of these results (one graph per size in some experiments, few real networks, timings from one laptop) are listed in the docs.
 
 ## References
 

@@ -1,7 +1,7 @@
 # Approximation Proof and Greedy Counterexample
 
 - Owner: Person 1
-- Status: proof, counterexample and findings written. Still to do: a teammate reads the proof (the "Done when" of task 1.1); the log n stretch goal is not done
+- Status: proof, counterexample, findings and data sources written. Not done: a teammate read-through (the "Done when" of task 1.1), checking the two references marked "to verify", the Topology Zoo data licence, the literature review (Task L), and the log n stretch goal
 - Plan reference: PROJECT_PLAN.md, section 6 (Person 1), tasks 1.1 (2-approximation proof), 1.2 (greedy: find where it fails), 1.5 (findings) and 1.6 (real topologies)
 
 Notation: a graph has vertices V (machines) and edges E (links). A vertex cover C is a set of vertices such that every edge has at least one endpoint in C. OPT is the size of a smallest vertex cover. The code is `approx_matching` in `sensorplace/vertex_cover.py`.

@@ -54,3 +54,37 @@ def test_local_search_is_valid_and_not_larger_than_greedy(seed):
 
 def test_local_search_empty_graph():
     assert local_search(set()) == set()
+
+
+@pytest.mark.parametrize("k", range(1, 9))
+def test_separate_triangles_need_exponentially_many_nodes(k):
+    """The worst case quoted in docs/complexity.md: 2^k - 1 nodes for k triangles."""
+    edges = {e for i in range(k)
+             for e in ((3 * i, 3 * i + 1), (3 * i, 3 * i + 2), (3 * i + 1, 3 * i + 2))}
+    stats = {}
+    cover, finished = exact_branch_and_bound(edges, stats=stats)
+    assert finished and len(cover) == 2 * k
+    assert stats["nodes"] == 2 ** k - 1
+
+
+@pytest.mark.parametrize("seed", range(10))
+@pytest.mark.parametrize("degree1,bound", [(True, True), (False, False)])
+def test_trace_does_not_change_the_search_and_agrees_with_stats(seed, degree1, bound):
+    edges = erdos_renyi(11, 0.35, seed=seed)
+    flags = dict(use_degree1=degree1, use_bound=bound)
+    plain_stats, traced_stats, trace = {}, {}, []
+    plain = exact_branch_and_bound(edges, stats=plain_stats, **flags)
+    traced = exact_branch_and_bound(edges, stats=traced_stats, trace=trace, **flags)
+    assert plain == traced
+    assert plain_stats == traced_stats
+    # One record per node, and the events in the trace are the counted ones.
+    count = [r["outcome"] for r in trace].count
+    assert len(trace) == traced_stats["nodes"]
+    assert sum(len(r["forced"]) for r in trace) == traced_stats["degree1_reductions"]
+    assert count("bound prune") == traced_stats["bound_prunes"]
+    assert count("not better than best") == traced_stats["incumbent_prunes"]
+    # It is a binary tree: every branching node has exactly two children.
+    for r in trace:
+        children = [x for x in trace if x["parent"] == r["id"]]
+        assert len(children) == (2 if r["outcome"] == "branch" else 0)
+    assert [r["parent"] for r in trace].count(None) == 1

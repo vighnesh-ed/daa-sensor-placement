@@ -80,4 +80,45 @@ def campus_summary(edges, name_to_id, capacities):
             f"  {id_to_name[u]} -- {id_to_name[v]} "
             f"(cost {capacities[(u, v)]})"
         )
-    return "\\n".join(lines)
+    return "\n".join(lines)
+
+
+# Machines of the campus network that cannot carry a sensor: the internet is
+# not ours, so nothing can be installed there.
+FORBIDDEN_SENSORS = ("internet",)
+
+
+def force_neighbours(edges, forbidden):
+    """Split the problem when some machines cannot carry a sensor.
+
+    Every link of a forbidden machine must be watched from its other end, so all
+    its neighbours are forced into the cover. This is not a choice: every cover
+    that avoids the forbidden machines contains them. The forced machines watch
+    all their own links too, so those links are done.
+
+    Returns (forced, rest): the forced machines and the links still unwatched.
+    Raises ValueError if two forbidden machines are linked, because then nobody
+    can watch that link.
+    """
+    forbidden = set(forbidden)
+    forced = set()
+    for u, v in edges:
+        if u in forbidden and v in forbidden:
+            raise ValueError(f"link ({u}, {v}) joins two forbidden machines")
+        if u in forbidden:
+            forced.add(v)
+        elif v in forbidden:
+            forced.add(u)
+    rest = {(u, v) for u, v in edges if u not in forced and v not in forced}
+    return forced, rest
+
+
+def cover_without(edges, forbidden, solver):
+    """A cover that avoids `forbidden`, using any solver (edges in, set out).
+
+    The solver never sees a forbidden machine, because every link of one was
+    removed. If the solver is optimal on the rest, the result is the optimal
+    cover that avoids the forbidden machines.
+    """
+    forced, rest = force_neighbours(edges, forbidden)
+    return forced | solver(rest)

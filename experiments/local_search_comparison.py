@@ -11,6 +11,18 @@ from sensorplace import (
 )
 
 
+def summary(rows):
+    """How often local search helps, and how often each method is optimal."""
+    return {
+        "graphs": len(rows),
+        "greedy optimal": sum(r["greedy_size"] == r["exact_size"] for r in rows),
+        "local search smaller than greedy": sum(
+            r["local_search_size"] < r["greedy_size"] for r in rows),
+        "local search optimal": sum(
+            r["local_search_size"] == r["exact_size"] for r in rows),
+    }
+
+
 def run(output_dir="figures", seed=31):
     output = Path(output_dir)
     output.mkdir(parents=True, exist_ok=True)
@@ -41,6 +53,7 @@ def run(output_dir="figures", seed=31):
         writer = csv.DictWriter(f, fieldnames=rows[0].keys())
         writer.writeheader()
         writer.writerows(rows)
+    print(", ".join(f"{k}: {v}" for k, v in summary(rows).items()))
     print(f"Saved {csv_path}")
     return rows
 
