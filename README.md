@@ -98,17 +98,17 @@ Work is split into four areas of roughly equal effort. Details, tasks, and deadl
 ## Status
 
 - [x] Starter code: graph generators, four vertex cover solvers, min-cut, correctness tests
-- [ ] Proof: 2-approximation guarantee
-- [ ] Proof: NP-completeness of Vertex Cover
-- [ ] ILP models for Vertex Cover, Independent Set, Clique
-- [ ] Full benchmark across graph families (`results.csv`)
-- [ ] Plots: approximation ratio, exact-search scaling, ILP runtime, pruning ablation
-- [ ] Weighted sensor-cost experiment
+- [x] Proof: 2-approximation guarantee
+- [x] Proof: NP-completeness of Vertex Cover
+- [x] ILP models for Vertex Cover, Independent Set, Clique
+- [x] Full benchmark across graph families (`results.csv`)
+- [ ] Plots: approximation ratio (done), exact-search scaling, ILP runtime (done), pruning ablation
+- [x] Weighted sensor-cost experiment
 - [ ] Local-search solver
 - [ ] Campus network scenario and visualisation
 - [ ] Report and demo
 - [ ] Literature reviews (one per person, 8 to 10 sources each)
-- [ ] Real-topology benchmark
+- [x] Real-topology benchmark (11 Topology Zoo networks via TopoHub)
 - [ ] Venue and deadline confirmed
 - [ ] Paper draft
 - [ ] Paper submitted

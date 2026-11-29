@@ -6,7 +6,8 @@ import time
 
 from sensorplace import (approx_matching, greedy_degree, exact_branch_and_bound,
                          ilp, is_cover, preferential_attachment, erdos_renyi, grid)
-from sensorplace.topologies import list_topologies, load_topology
+from sensorplace.topologies import (TOPOHUB_KEYS, list_topologies, load_topohub,
+                                    load_topology)
 
 FAMILIES = {
     "hub-heavy": lambda n, seed: preferential_attachment(n, seed=seed),
@@ -15,7 +16,7 @@ FAMILIES = {
 }
 SIZES = [20, 40, 80, 120, 160]          # 320 dropped: ILP on random graphs of degree 8 takes hours there
 SEEDS = [1, 2, 3]                       # average over several graphs per size
-TIME_LIMIT = 5.0
+TIME_LIMIT = 60.0                       # exact search only, seconds; the ILP has no limit
 
 
 def timed(fn, *a):
@@ -26,17 +27,27 @@ def timed(fn, *a):
 
 def instances():
     """Yield (family, n, seed, name, edges): the synthetic families first, then
-    every real topology in data/topologies/. One list feeds one loop, so a
-    real network is measured exactly like a generated one. A real network is a
-    fixed graph, so its n is its vertex count, its seed is 0 and `name` is the
-    file name."""
+    every real topology: GraphML files in data/topologies/, then the TopoHub
+    networks in TOPOHUB_KEYS. One list feeds one loop, so a real network is
+    measured exactly like a generated one. A real network is a fixed graph, so
+    its n is its vertex count, its seed is 0 and `name` is the network name.
+    A grid is fixed too (no randomness), so each size is yielded once with
+    seed 0. Its n is also the actual vertex count, because a square grid can
+    only come close to the requested size (160 gives 12 x 12 = 144)."""
     for fam, gen in FAMILIES.items():
         for n in SIZES:
+            if fam == "grid":
+                E = gen(n, 0)
+                yield fam, len({v for e in E for v in e}), 0, "", E
+                continue
             for seed in SEEDS:
                 yield fam, n, seed, "", gen(n, seed)
     for path in list_topologies():
         E = load_topology(path)
         yield "real", len({v for e in E for v in e}), 0, path.stem, E
+    for key in TOPOHUB_KEYS:
+        E = load_topohub(key)
+        yield "real", len({v for e in E for v in e}), 0, key.split("/")[-1], E
 
 
 def main():

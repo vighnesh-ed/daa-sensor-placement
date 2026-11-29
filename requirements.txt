@@ -1,4 +1,5 @@
 pulp<4
-networkx
+networkx>=3.4
+topohub
 matplotlib
 pytest

@@ -1,10 +1,12 @@
-"""Tests for the helper functions behind the weighted and greedy-counterexample
-experiments."""
+"""Tests for the helper functions behind the weighted, greedy-counterexample,
+approximation-ratio and ILP-runtime experiments."""
 from itertools import combinations
 
 import pytest
 
+from experiments.approx_ratio import graph_ratios, mean_ratios
 from experiments.greedy_counterexample import best_greedy_run, brute_force_cover
+from experiments.ilp_runtime import finished
 from experiments.weighted import make_costs, total_cost, weighted_greedy
 from sensorplace import erdos_renyi, greedy_degree, ilp, is_cover
 
@@ -59,3 +61,17 @@ def test_brute_force_cover_is_minimum():
         smaller = [s for k in range(len(brute_force_cover(edges)))
                    for s in combinations(nodes, k) if is_cover(edges, set(s))]
         assert smaller == []
+
+
+def test_ratios_per_graph_and_per_size():
+    rows = [dict(family="f", n="10", optimal="4", approx_size="8", greedy_size="4"),
+            dict(family="f", n="10", optimal="4", approx_size="4", greedy_size="5"),
+            dict(family="g", n="10", optimal="1", approx_size="2", greedy_size="1")]
+    assert graph_ratios(rows, "f", "approx_size") == [2, 1]      # g is left out
+    assert graph_ratios(rows, "f", "greedy_size") == [1, 1.25]
+    assert mean_ratios(rows)["f"]["approx_size"] == {10: 1.5}
+
+
+def test_runs_that_hit_the_time_limit_are_left_out():
+    rows = [dict(exact_finished="True", seed="1"), dict(exact_finished="False", seed="2")]
+    assert [r["seed"] for r in finished(rows)] == ["1"]

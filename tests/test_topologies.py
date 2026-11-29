@@ -1,9 +1,11 @@
-"""Tests for load_topology: messy synthetic GraphML files with a known answer,
-plus every real file found in data/topologies/."""
+"""Tests for load_topology and load_topohub: messy synthetic GraphML files with a
+known answer, every real file found in data/topologies/, and every TopoHub
+network in the benchmark (so a real-topology test always runs)."""
 import networkx as nx
 import pytest
 
-from sensorplace.topologies import list_topologies, load_topology
+from sensorplace.topologies import (TOPOHUB_KEYS, list_topologies, load_topohub,
+                                    load_topology)
 
 
 def check_clean(edges):
@@ -71,4 +73,11 @@ REAL_FILES = list_topologies()
 def test_real_topology_is_clean(path):
     edges = load_topology(path)
     assert edges, f"{path.name} produced no edges"
+    check_clean(edges)
+
+
+@pytest.mark.parametrize("key", TOPOHUB_KEYS)
+def test_topohub_topology_is_clean(key):
+    edges = load_topohub(key)
+    assert edges, f"{key} produced no edges"
     check_clean(edges)

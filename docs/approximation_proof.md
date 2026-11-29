@@ -1,8 +1,8 @@
 # Approximation Proof and Greedy Counterexample
 
 - Owner: Person 1
-- Status: draft
-- Plan reference: PROJECT_PLAN.md, section 6 (Person 1), tasks 1.1 (2-approximation proof) and 1.2 (greedy: find where it fails)
+- Status: proof, counterexample and findings written. Still to do: a teammate reads the proof (the "Done when" of task 1.1); the log n stretch goal is not done
+- Plan reference: PROJECT_PLAN.md, section 6 (Person 1), tasks 1.1 (2-approximation proof), 1.2 (greedy: find where it fails), 1.5 (findings) and 1.6 (real topologies)
 
 Notation: a graph has vertices V (machines) and edges E (links). A vertex cover C is a set of vertices such that every edge has at least one endpoint in C. OPT is the size of a smallest vertex cover. The code is `approx_matching` in `sensorplace/vertex_cover.py`.
 
@@ -84,3 +84,43 @@ Degree counts how many links a vertex covers *right now*, and the hub looks like
 ## Stretch: greedy ratio grows like log n
 
 Not done. It is a stretch goal in the plan. The project notes state the known result that greedy's worst-case ratio grows like log n, and the construction behind it (a bipartite graph where the greedy hub choices keep beating the optimal side) is not implemented here. Do not quote this as a result of our experiments.
+
+## Findings: does the 2-approximation beat greedy in practice? (task 1.5)
+
+Numbers from `results.csv` (`python -m experiments.benchmark`), summarised by `python -m experiments.approx_ratio`; picture in `figures/approx_ratio.png`. A ratio is cover size divided by optimal size, and the optimum comes from the ILP. Every mean is over single graphs. The exact search had a 60-second limit in this run; the ratios do not depend on it, because the optimum comes from the ILP, which has no limit and finished on every graph.
+
+| Family | Graphs | 2-approximation: mean (min to max) | Greedy: mean (min to max) | Greedy optimal on |
+|---|---|---|---|---|
+| hub-heavy | 15 | 1.595 (1.273 to 1.889) | 1.031 (1.000 to 1.100) | 6 of 15 |
+| random | 15 | 1.367 (1.200 to 1.538) | 1.039 (1.000 to 1.074) | 3 of 15 |
+| grid | 5 | 1.804 (1.667 to 2.000) | 1.117 (1.000 to 1.188) | 1 of 5 |
+| real | 11 | 1.670 (1.250 to 2.000) | 1.039 (1.000 to 1.182) | 6 of 11 |
+
+**No: the 2-approximation does not beat greedy in practice.** Greedy used fewer sensors on all 46 graphs. On average the 2-approximation needs 60% more sensors than the optimum on hub-heavy graphs, 37% more on random graphs, 80% more on grids and 67% more on the real networks, and it never found an optimal cover. Greedy averages 3% above the optimum on hub-heavy graphs, 4% on random graphs and on the real networks, and 12% on grids, and it is exactly optimal on 16 of the 46 graphs. On the real networks the 2-approximation reaches its worst case: ratio 2.00 on Roedunet (14 sensors instead of 7) and on Ulaknet (14 instead of 7). So the bound of 2 is not only tight on paper. What the 2-approximation still has is the guarantee. Greedy stayed below 1.2 on these graphs, but nothing proves that it must, and the counterexample tree above (4 against 3, ratio 1.33) is already worse than anything in the benchmark.
+
+### Where this does not match the early observations
+
+- **"Greedy is within a few percent of optimal"** was said about hub-heavy graphs. The mean there agrees (3.1%), but single graphs go up to 10% (n=20, seed 1: 11 sensors instead of 10). It does **not** carry over to grids, where greedy is 11.7% above the optimum on average and 18.8% at worst, nor to every real network: HiberniaUs is 18.2% above (13 instead of 11) and VtlWavenet2011 is 9.1% above (48 instead of 44).
+- **"The 2-approximation is roughly 1.5 to 1.9 times optimal"** on hub-heavy graphs: the mean (1.595) and the maximum (1.889) agree, but the lower end does not. Single graphs go down to 1.273 (n=20, seed 3).
+- **"Roughly 60% worse on average"** holds for hub-heavy graphs only. The random family is milder (37%), and grids (80%) and real networks (67%) are worse.
+
+A likely reason for the grid result (reasoning, not measured): almost every inner machine of a grid has degree 4, so "take the highest degree" says little about which machine is right, and many choices are tie-breaks.
+
+### Limits of these results
+
+- A grid has no randomness, so there is only one grid per size: 5 graphs against 15 for the hub-heavy and random families. Grid sizes are the nearest square below the requested size, so they are 16, 36, 64, 100 and 144 vertices, not 20, 40, 80, 120 and 160. Compare the grid with the other families at similar sizes, not position by position.
+- The families differ in density as well as in shape: at n=160 the hub-heavy graphs have 316 links and the random ones 626 to 674. A difference between these two families is not caused by shape alone.
+- `approx_matching` depends on edge order (see above), and it goes through a Python set in its internal order. Another Python version could give slightly different 2-approximation sizes. These results are from Python 3.14.
+- Each real network is one fixed graph, so there is nothing to average, and 11 networks are a sample, not a proof about all networks.
+
+## Data sources for the real networks (task 1.6)
+
+The "real" family is 11 Internet Topology Zoo networks with 20 to 143 vertices, loaded by `load_topohub` in `sensorplace/topologies.py` from the Python package **TopoHub** (version 1.5.1). The list is `TOPOHUB_KEYS`. The networks were picked by size only, before any solver was run on them. No data files are stored in our repository: the package contains them.
+
+- **TopoHub** (software): P. Jurkiewicz, `topohub` 1.5.1, MIT licence, https://pypi.org/project/topohub/ (package installed, its code and licence metadata read). The package asks users to cite: P. Jurkiewicz, "TopoHub: A repository of reference Gabriel graph and real-world topologies for networking research", SoftwareX 24, 101540, 2023, doi:10.1016/j.softx.2023.101540. **To verify** (copied from the package metadata, DOI not opened yet).
+- **Internet Topology Zoo** (original data): S. Knight, H. X. Nguyen, N. Falkner, R. Bowden, M. Roughan, "The Internet Topology Zoo", IEEE Journal on Selected Areas in Communications 29(9), 1765-1775, 2011, doi:10.1109/JSAC.2011.111002. **To verify** (copied from TopoHub's source code, which does not give the year; DOI not opened yet).
+- **Licence, still open:** MIT is the licence of the TopoHub package. The terms of the Topology Zoo data itself have not been checked. Check them before the paper is submitted.
+
+Cleaning, the same for every real network (`_clean_edges`): ignore direction and merge parallel links, drop self-loops, drop isolated nodes, keep the largest connected component, relabel to 0..n-1. The 11 networks were already clean, so this changed nothing except the labels.
+
+**Say this in the paper:** these are TopoHub's versions, not the raw Topology Zoo files. TopoHub's converter leaves out every node without geographic coordinates, together with its links, so a network here can be slightly smaller than in the original collection.

@@ -1,8 +1,10 @@
-"""Load real network topologies (GraphML files) into our graph format:
-a set of edges (u, v) with u < v and integer vertices 0..n-1."""
+"""Load real network topologies into our graph format: a set of edges (u, v)
+with u < v and integer vertices 0..n-1. They come from GraphML files in
+data/topologies/ or from the topohub package (Internet Topology Zoo networks)."""
 from pathlib import Path
 
 import networkx as nx
+import topohub
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data" / "topologies"
 
@@ -14,10 +16,29 @@ def _name_key(name):
     return (0, int(s), s) if s.isdigit() else (1, 0, s)
 
 
-def load_topology(path):
-    """Read a GraphML file and return its edges as a set of (u, v), u < v.
+# Topology Zoo networks used in the benchmark. Picked by size only (20 to 143
+# vertices, before any solver was run on them), so the choice does not favour
+# any algorithm. Vertex counts are in the comments.
+TOPOHUB_KEYS = [
+    "topozoo/HiberniaUs",       # 20
+    "topozoo/AttMpls",          # 25
+    "topozoo/Iij",              # 28
+    "topozoo/BtNorthAmerica",   # 33
+    "topozoo/Niif",             # 35
+    "topozoo/Roedunet",         # 40
+    "topozoo/Garr201107",       # 47
+    "topozoo/Surfnet",          # 50
+    "topozoo/Ulaknet",          # 76
+    "topozoo/VtlWavenet2011",   # 91
+    "topozoo/TataNld",          # 143
+]
 
-    Real files are messy, and the solvers assume a clean simple graph, so we:
+
+def _clean_edges(G):
+    """Turn any NetworkX graph into a clean edge set. Both loaders use this, so
+    a real network is treated the same way wherever it came from.
+
+    Real data is messy, and the solvers assume a clean simple graph, so we:
     - merge parallel links and ignore direction (nx.Graph),
     - drop self-loops (a link from a machine to itself would force it into
       every cover and is not a link between two machines),
@@ -26,7 +47,7 @@ def load_topology(path):
     - relabel the remaining nodes to 0..n-1 in a fixed order.
     Isolated machines have no links, so they disappear with the edge set.
     """
-    G = nx.Graph(nx.read_graphml(path))
+    G = nx.Graph(G)
     G.remove_edges_from(list(nx.selfloop_edges(G)))
     G.remove_nodes_from([v for v in list(G) if G.degree(v) == 0])
     if G.number_of_edges() == 0:
@@ -36,6 +57,18 @@ def load_topology(path):
     label = {name: i for i, name in enumerate(sorted(keep, key=_name_key))}
     return {(min(label[a], label[b]), max(label[a], label[b]))
             for a, b in G.subgraph(keep).edges()}
+
+
+def load_topology(path):
+    """Edges of the network in a GraphML file (cleaned, see _clean_edges)."""
+    return _clean_edges(nx.read_graphml(path))
+
+
+def load_topohub(key):
+    """Edges of a network bundled with topohub, e.g. "topozoo/AttMpls" (cleaned,
+    see _clean_edges). The data ships inside the package: no download, and no
+    data file in our repository. An unknown key raises KeyError."""
+    return _clean_edges(nx.node_link_graph(topohub.get(key), edges="edges"))
 
 
 def list_topologies(folder=DATA_DIR):
