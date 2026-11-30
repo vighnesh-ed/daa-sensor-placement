@@ -1,8 +1,8 @@
 """ILP running time against graph size, next to the exact search.
 Run from the project root:  python -m experiments.ilp_runtime
 Reads results.csv (made by experiments.benchmark), writes figures/ilp_runtime.png
-(log scale) and prints the mean times. The lines are means over the graphs that
-BOTH methods finished, so they always compare the same graphs. An exact-search
+(log scale) and prints the mean times. A graph's time is the MEDIAN of its
+repeats; the lines are means of these over the graphs that BOTH methods finished, so they always compare the same graphs. An exact-search
 run that hit its time limit is left out of the lines and drawn as a cross: its
 time is the limit, not the time it would need.
 Real networks are drawn as separate points (different networks, no trend line)."""
@@ -49,7 +49,7 @@ def main(csv_path="results.csv", out="figures/ilp_runtime.png"):
         ax.set_title(fam)
         ax.set_xlabel("n (vertices)")
         print(f"{fam:10} " + "  ".join(
-            f"n={n}: ILP {a * 1000:.1f}ms / exact {b * 1000:.1f}ms"
+            f"n={n}: ILP {a * 1000:.1f}ms / exact {b * 1000:.2f}ms"
             for n, a, b in zip(ns, ilp_t, ex_t)))
         for n in sorted(by[fam]):              # single graphs wherever a run was cut off
             if len(finished(by[fam][n])) < len(by[fam][n]):
@@ -58,7 +58,7 @@ def main(csv_path="results.csv", out="figures/ilp_runtime.png"):
                           f"exact {float(r['exact_s']):.1f}s"
                           f"{'' if finished([r]) else ' (time limit, not proved optimal)'}"
                           f"  sizes {r['optimal']} / {r['exact_size']}")
-    axes[0][0].set_ylabel("mean time (seconds, log scale)")
+    axes[0][0].set_ylabel("mean of median times (s, log scale)")
     # One legend for all panels: the cross exists only where a run timed out.
     entries = {label: h for ax in reversed(axes[0])
                for h, label in zip(*ax.get_legend_handles_labels())}

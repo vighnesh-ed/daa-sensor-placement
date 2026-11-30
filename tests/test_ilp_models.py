@@ -6,8 +6,9 @@ from itertools import combinations
 import networkx as nx
 import pytest
 
-from sensorplace import erdos_renyi, is_cover
-from sensorplace.ilp_models import (complement_edges, max_clique,
+from sensorplace import erdos_renyi, ilp, is_cover
+from sensorplace.ilp_models import (cheapest_smallest_cover, complement_edges,
+                                    max_clique,
                                     max_independent_set, min_vertex_cover)
 
 # 20 random graphs on 5..11 vertices, sparse to dense, many with isolated vertices
@@ -93,3 +94,24 @@ def test_edge_cases():
 def test_edges_outside_nodes_are_rejected():
     with pytest.raises(ValueError):
         max_clique({(0, 5)}, range(3))
+
+
+@pytest.mark.parametrize("n,edges", GRAPHS)
+def test_cheapest_smallest_cover_matches_brute_force(n, edges):
+    cost = {v: 5 if v % 3 == 0 else 1 for v in range(n)}
+    covers = [c for c in subsets(n) if is_cover(edges, c)]
+    k = min(len(c) for c in covers)
+    cheapest = min(sum(cost[v] for v in c) for c in covers if len(c) == k)
+    chosen = cheapest_smallest_cover(edges, cost)
+    assert is_cover(edges, chosen)
+    assert len(chosen) == k                      # fewest machines first ...
+    assert sum(cost[v] for v in chosen) == cheapest          # ... then lowest price
+
+
+def test_cheapest_smallest_cover_picks_the_cheap_tie():
+    # one link: either end is a smallest cover, the cheap one must be taken
+    assert cheapest_smallest_cover({(0, 1)}, {0: 5, 1: 1}) == {1}
+    # a star: the single dear hub is the only smallest cover, although 2 leaves are cheaper
+    star = {(0, 1), (0, 2)}
+    assert cheapest_smallest_cover(star, {0: 5, 1: 1, 2: 1}) == {0}
+    assert ilp(star, {0: 5, 1: 1, 2: 1}) == {1, 2}

@@ -70,7 +70,7 @@ git clone <repo-url>
 cd <repo-folder>
 python -m pip install -r requirements.txt
 python -m pytest -q                # all tests should pass
-python -m experiments.benchmark    # takes a few minutes; writes results.csv
+python -m experiments.benchmark    # about 10 minutes; writes results.csv
 ```
 
 Run all commands from the repository root.
@@ -116,7 +116,7 @@ Work is split into four areas of roughly equal effort. Details, tasks, and deadl
 
 ## Results
 
-All numbers come from scripts: `results.csv` (46 graphs: 35 synthetic and 11 real networks), `weighted_results.csv` and the CSV files in `figures/`. The exact search had a 60-second limit in the benchmark; the ILP had none.
+All numbers come from scripts: `results.csv` (46 graphs: 35 synthetic and 11 real networks), `weighted_results.csv` and the CSV files in `figures/`. Times are medians of 3 runs on mains power, on the machine described in [`docs/machine.md`](docs/machine.md). The exact search had a 60-second limit in the benchmark and finished every run; the ILP had none.
 
 **Guaranteed versus greedy.** Greedy used fewer sensors than the 2-approximation on all 46 graphs and was optimal on 16 of them. The 2-approximation was never optimal, and on two real networks (Roedunet, Ulaknet) it reached its worst case of exactly twice the optimum. Sizes divided by the optimum, as mean (worst graph):
 
@@ -129,7 +129,7 @@ All numbers come from scripts: `results.csv` (46 graphs: 35 synthetic and 11 rea
 
 ![Approximation ratio per family](figures/approx_ratio.png)
 
-**Exact methods.** There is no single winner. On hub-heavy and real networks the exact search takes under 1 ms and the ILP 21 to 44 ms. On grids the ILP takes over between 64 and 100 vertices. On random graphs (average degree 8) the exact search is faster up to 120 vertices; at 160 the ILP is about 3.3 times faster on the two graphs both finished, and the exact search **times out at 60 seconds on the third**, so we make no claim that the ILP scales better there.
+**Exact methods.** There is no single winner. On hub-heavy and real networks the exact search takes under 1 ms and the ILP 23 to 43 ms. On grids the ILP takes over between 64 and 100 vertices. On random graphs (average degree 8) the exact search is faster up to 120 vertices; at 160 the ILP is faster on all three graphs, by 2.5 to 3.8 times. Nothing larger was run.
 
 ![ILP and exact search running times](figures/ilp_runtime.png)
 
@@ -140,7 +140,7 @@ All numbers come from scripts: `results.csv` (46 graphs: 35 synthetic and 11 rea
 
 **Local search.** On 15 small random graphs it improved on greedy 3 times and matched the optimum on 14 (greedy alone: 11). It was not run on the benchmark graphs.
 
-**Prices.** When core machines cost 5 and the others 1, the cheapest placement (ILP) costs on average 16.3% less than the smallest placement on hub-heavy graphs and 16.6% less on random ones.
+**Prices.** When core machines cost 5 and the others 1, the cheapest placement (ILP) costs on average 14.6% less than the cheapest *smallest* placement on hub-heavy graphs and 12.8% less on random ones, using more sensors.
 
 ![Total sensor cost](figures/weighted.png)
 
@@ -149,7 +149,7 @@ All numbers come from scripts: `results.csv` (46 graphs: 35 synthetic and 11 rea
 ![Campus sensor placement](figures/campus_sensor_placement.png)
 ![Campus minimum cut](figures/campus_min_cut.png)
 
-The limits of these results (one graph per size in some experiments, few real networks, timings from one laptop) are listed in the docs.
+The limits of these results (one graph per size in some experiments, few real networks, one laptop) are listed in the docs.
 
 ## References
 
@@ -162,5 +162,5 @@ The limits of these results (one graph per size in some experiments, few real ne
 ### Related work (starting points)
 
 - Suh, Guo, Kurose, Towsley, "Locating network monitors: complexity, heuristics, and coverage" ([link](https://web.cs.umass.edu/publication/docs/2004/UM-CS-2004-061.pdf)).
-- Casado et al., "A Metaheuristic Approach for Solving Monitor Placement Problem" ([link](https://grafo.etsii.urjc.es/en/publication/casado-2023-a)).
+- Casado et al., "A Metaheuristic Approach for Solving Monitor Placement Problem" ([doi:10.1007/978-3-031-34500-5_1](https://doi.org/10.1007/978-3-031-34500-5_1)).
 - Cai et al., "NuMVC: An Efficient Local Search Algorithm for Minimum Vertex Cover", JAIR 2013 ([link](https://arxiv.org/pdf/1402.0584)).

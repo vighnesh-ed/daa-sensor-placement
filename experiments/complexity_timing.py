@@ -8,6 +8,7 @@ the worst case derived for greedy_degree: every round removes one link but
 rescans all n machines."""
 import time
 
+from experiments.machine_info import use_fast_cores
 from sensorplace import approx_matching, greedy_degree
 
 SIZES = [2000, 4000, 8000, 16000]
@@ -25,6 +26,7 @@ def best_time(fn, edges):
 
 
 def main():
+    use_fast_cores()                         # or Windows slows the long runs down
     for fn in (approx_matching, greedy_degree):
         print(fn.__name__)
         prev = None

@@ -68,3 +68,25 @@ def max_clique(edges, nodes):
     """Largest set of machines that are all directly linked to each other."""
     nodes = _check(edges, nodes)
     return _max_chosen(nodes, complement_edges(edges, nodes))
+
+
+def cheapest_smallest_cover(edges, cost):
+    """Among all covers with the FEWEST machines, one with the lowest price.
+
+    There are usually several smallest covers and ilp(edges) returns any of them.
+    Pricing that arbitrary one would mix two effects: ignoring prices, and bad
+    luck in the choice. So we solve twice: first the smallest size k, then the
+    cheapest cover with exactly k machines.
+    """
+    if not edges:
+        return set()
+    k = len(ilp(edges))
+    nodes = sorted({x for e in edges for x in e})
+    prob = pulp.LpProblem("cheapest_smallest", pulp.LpMinimize)
+    x = {v: pulp.LpVariable(f"x{v}", cat="Binary") for v in nodes}
+    prob += pulp.lpSum(cost[v] * x[v] for v in nodes)
+    for u, v in edges:
+        prob += x[u] + x[v] >= 1
+    prob += pulp.lpSum(x.values()) == k
+    prob.solve(pulp.PULP_CBC_CMD(msg=False))
+    return {v for v in nodes if x[v].value() > 0.5}

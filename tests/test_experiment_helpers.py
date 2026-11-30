@@ -6,12 +6,14 @@ from pathlib import Path
 import pytest
 
 from experiments.approx_ratio import graph_ratios, mean_ratios
+from experiments.benchmark import repeated, same_size, time_columns
 from experiments.greedy_counterexample import best_greedy_run, brute_force_cover
 from experiments.ilp_runtime import finished
 from experiments.local_search_comparison import summary
+from experiments.machine_info import collect, fast_cores, power_state
 from experiments.pruning_ablation import MODES, savings
 from experiments.search_tree import report
-from experiments.wall import first_over, growth_per_10
+from experiments.wall import first_over, growth_per_10, measure
 from experiments.weighted import make_costs, total_cost, weighted_greedy
 from sensorplace import erdos_renyi, greedy_degree, ilp, is_cover
 
@@ -106,3 +108,41 @@ def test_wall_growth_ignores_stopped_runs():
 def test_search_tree_in_the_doc_is_the_generated_one():
     doc = Path("docs/exact_search.md").read_text(encoding="utf-8")
     assert report() in doc
+
+
+def test_repeated_runs_the_solver_the_asked_number_of_times():
+    calls = []
+    results, times = repeated(lambda x: calls.append(x) or {x}, 3, 7)
+    assert calls == [7, 7, 7] and results == [{7}] * 3
+    assert len(times) == 3 and all(t >= 0 for t in times)
+
+
+def test_cover_sizes_must_agree_between_repeats():
+    assert same_size([{1, 2}, {3, 4}]) == 2
+    with pytest.raises(AssertionError):
+        same_size([{1}, {1, 2}])
+
+
+def test_time_columns_are_median_and_range():
+    assert time_columns("ilp", [3.0, 1.0, 2.0]) == {
+        "ilp_s": 2.0, "ilp_min_s": 1.0, "ilp_max_s": 3.0}
+
+
+def test_wall_measure_combines_repeats():
+    row = measure(SMALL[0], time_limit=10, repeats=3)
+    assert row["repeats"] == row["runs_finished"] == 3 and row["finished"]
+    assert row["seconds_min"] <= row["seconds"] <= row["seconds_max"]
+    assert row["cover_size"] == len(brute_force_cover(SMALL[0]))
+
+
+def test_wall_measure_reports_stopped_runs():
+    row = measure(SMALL[0], time_limit=-1, repeats=2)        # stopped at once
+    assert not row["finished"] and row["runs_finished"] == 0
+
+
+def test_machine_record_is_complete():
+    info = collect()
+    assert {"CPU", "RAM", "Python", "PuLP", "NetworkX", "Date recorded"} <= set(info)
+    assert all(str(v).strip() for v in info.values())
+    assert power_state() in {"mains", "battery", "unknown"}
+    assert all(isinstance(i, int) for i in fast_cores())

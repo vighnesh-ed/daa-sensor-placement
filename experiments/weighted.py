@@ -3,7 +3,8 @@ Run from the project root:  python -m experiments.weighted
 
 Core machines (the highest-degree 20% of each network: servers, routers) cost
 5 to instrument, everything else costs 1. For every network we compare:
-  (a) the UNWEIGHTED optimum (fewest sensors, price ignored), priced afterwards;
+  (a) the cheapest SMALLEST cover: fewest sensors, and the lowest price among all
+      covers of that size (so (a) does not depend on which one a solver returns);
   (b) the WEIGHTED ILP optimum (cheapest total price);
   (c) a weighted greedy: repeatedly take the machine with the most unmonitored
       links per unit of cost.
@@ -18,6 +19,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 from sensorplace import ilp, is_cover, preferential_attachment, erdos_renyi, adjacency
+from sensorplace.ilp_models import cheapest_smallest_cover
 
 FAMILIES = {
     "hub-heavy": lambda n, seed: preferential_attachment(n, seed=seed),
@@ -64,18 +66,19 @@ def main():
             for seed in SEEDS:
                 E = gen(n, seed)
                 cost = make_costs(E)
-                unweighted = ilp(E)
+                smallest = cheapest_smallest_cover(E, cost)
                 weighted = ilp(E, cost)
                 greedy = weighted_greedy(E, cost)
-                for c in (unweighted, weighted, greedy):
+                for c in (smallest, weighted, greedy):
                     assert is_cover(E, c)
-                a, b, c = (total_cost(s, cost) for s in (unweighted, weighted, greedy))
+                a, b, c = (total_cost(s, cost) for s in (smallest, weighted, greedy))
                 assert b <= a and b <= c            # (b) is the true optimum
                 rows.append(dict(family=fam, n=n, seed=seed, links=len(E),
-                                 unweighted_opt_cost=a, weighted_ilp_cost=b,
+                                 smallest_size=len(smallest), weighted_ilp_size=len(weighted),
+                                 cheapest_smallest_cost=a, weighted_ilp_cost=b,
                                  weighted_greedy_cost=c,
                                  saving_pct=100 * (a - b) / a))
-                print(f"{fam:10} n={n:<3} seed={seed} unweighted-opt={a:<4} "
+                print(f"{fam:10} n={n:<3} seed={seed} cheapest-smallest={a:<4} "
                       f"weighted-ILP={b:<4} weighted-greedy={c:<4} "
                       f"saving={rows[-1]['saving_pct']:.1f}%")
     with open("weighted_results.csv", "w", newline="") as f:
@@ -88,20 +91,21 @@ def main():
     for r in rows:
         groups[(r["family"], r["n"])].append(r)
     for (fam, n), rs in groups.items():
-        print(f"{fam:10} n={n:<3} unweighted-opt={mean(r['unweighted_opt_cost'] for r in rs):6.1f} "
+        print(f"{fam:10} n={n:<3} cheapest-smallest={mean(r['cheapest_smallest_cost'] for r in rs):6.1f} "
               f"weighted-ILP={mean(r['weighted_ilp_cost'] for r in rs):6.1f} "
               f"weighted-greedy={mean(r['weighted_greedy_cost'] for r in rs):6.1f} "
               f"saving={mean(r['saving_pct'] for r in rs):.1f}%")
     for fam in FAMILIES:
         rs = [r for r in rows if r["family"] == fam]
         print(f"{fam}: weighted ILP is on average "
-              f"{mean(r['saving_pct'] for r in rs):.1f}% cheaper than pricing the "
-              f"unweighted optimum (max {max(r['saving_pct'] for r in rs):.1f}%).")
+              f"{mean(r['saving_pct'] for r in rs):.1f}% cheaper than the cheapest "
+              f"smallest cover (max {max(r['saving_pct'] for r in rs):.1f}%), "
+              f"no saving on {sum(r['saving_pct'] == 0 for r in rs)} of {len(rs)} graphs.")
 
     keys = list(groups)
     width = 0.27
     fig, ax = plt.subplots(figsize=(8, 4))
-    for i, (col, label) in enumerate([("unweighted_opt_cost", "unweighted optimum, priced"),
+    for i, (col, label) in enumerate([("cheapest_smallest_cost", "cheapest smallest cover"),
                                       ("weighted_ilp_cost", "weighted ILP"),
                                       ("weighted_greedy_cost", "weighted greedy")]):
         ax.bar([k + (i - 1) * width for k in range(len(keys))],

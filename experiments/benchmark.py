@@ -1,11 +1,19 @@
 """Compare all four solvers across graph families and sizes.
-Run from the project root:  python -m experiments.benchmark
-Writes results.csv (for plots/report) and prints a table."""
+Run from the project root:  python -m experiments.benchmark [--repeats 3]
+Writes results.csv (for plots/report) and prints a table.
+
+Every solver runs `repeats` times on every graph. The *_s columns are MEDIAN
+times; *_min_s and *_max_s give the range. The answers may not change between
+repeats, so cover sizes are asserted equal. The whole run is kept on the fast
+cores of the processor, see use_fast_cores() in experiments/machine_info.py."""
+import argparse
 import csv
 import time
+from statistics import median
 
 from sensorplace import (approx_matching, greedy_degree, exact_branch_and_bound,
                          ilp, is_cover, preferential_attachment, erdos_renyi, grid)
+from experiments.machine_info import power_state, use_fast_cores
 from sensorplace.topologies import (TOPOHUB_KEYS, list_topologies, load_topohub,
                                     load_topology)
 
@@ -16,6 +24,7 @@ FAMILIES = {
 }
 SIZES = [20, 40, 80, 120, 160]          # 320 dropped: ILP on random graphs of degree 8 takes hours there
 SEEDS = [1, 2, 3]                       # average over several graphs per size
+REPEATS = 3
 TIME_LIMIT = 60.0                       # exact search only, seconds; the ILP has no limit
 
 
@@ -23,6 +32,25 @@ def timed(fn, *a):
     t0 = time.perf_counter()
     r = fn(*a)
     return r, time.perf_counter() - t0
+
+
+def repeated(fn, repeats, *a):
+    """Run fn(*a) several times: (list of results, list of times)."""
+    runs = [timed(fn, *a) for _ in range(repeats)]
+    return [r for r, _ in runs], [t for _, t in runs]
+
+
+def same_size(covers):
+    """The common size of the covers. Repeats are supposed to be identical, so a
+    difference means the timings are not comparable: stop."""
+    sizes = {len(c) for c in covers}
+    assert len(sizes) == 1, f"cover size changed between repeats: {sorted(sizes)}"
+    return sizes.pop()
+
+
+def time_columns(name, times):
+    return {f"{name}_s": median(times), f"{name}_min_s": min(times),
+            f"{name}_max_s": max(times)}
 
 
 def instances():
@@ -50,25 +78,36 @@ def instances():
         yield "real", len({v for e in E for v in e}), 0, key.split("/")[-1], E
 
 
-def main():
+def main(repeats=REPEATS):
     rows = []
+    cores = use_fast_cores()
     for fam, n, seed, name, E in instances():
         if not E:
             continue
-        opt, t_ilp = timed(ilp, E)
-        (ex, done), t_ex = timed(exact_branch_and_bound, E, TIME_LIMIT)
-        ap, t_ap = timed(approx_matching, E)
-        gr, t_gr = timed(greedy_degree, E)
-        for c in (opt, ex, ap, gr):
+        power_before = power_state()
+        opts, t_ilp = repeated(ilp, repeats, E)
+        exacts, t_ex = repeated(exact_branch_and_bound, repeats, E, TIME_LIMIT)
+        aps, t_ap = repeated(approx_matching, repeats, E)
+        grs, t_gr = repeated(greedy_degree, repeats, E)
+        power = power_state() if power_state() == power_before else "changed"
+        covers = [cover for cover, _ in exacts]
+        done = [finished for _, finished in exacts]
+        for c in opts + covers + aps + grs:
             assert is_cover(E, c)
+        opt, ex, ap, gr = map(same_size, (opts, covers, aps, grs))
         rows.append(dict(
-            family=fam, n=n, seed=seed, links=len(E), optimal=len(opt),
-            ilp_s=t_ilp, exact_size=len(ex), exact_s=t_ex, exact_finished=done,
-            approx_size=len(ap), approx_s=t_ap, greedy_size=len(gr), greedy_s=t_gr,
-            instance=name))
-        print(f"{fam:10} n={n:<4} seed={seed} opt={len(opt):<4} "
-              f"approx={len(ap)/len(opt):.2f}x greedy={len(gr)/len(opt):.2f}x "
-              f"exact={t_ex*1000:.0f}ms{'' if done else ' (TIMEOUT)'} {name}")
+            family=fam, n=n, seed=seed, links=len(E), optimal=opt,
+            **time_columns("ilp", t_ilp), exact_size=ex, **time_columns("exact", t_ex),
+            # finished only if EVERY repeat finished; the count shows mixed cases
+            exact_finished=all(done), exact_runs_finished=sum(done),
+            approx_size=ap, **time_columns("approx", t_ap),
+            greedy_size=gr, **time_columns("greedy", t_gr),
+            instance=name, repeats=repeats, power=power, cores=cores))
+        print(f"{fam:10} n={n:<4} seed={seed} opt={opt:<4} "
+              f"approx={ap/opt:.2f}x greedy={gr/opt:.2f}x "
+              f"ilp={median(t_ilp)*1000:.0f}ms exact={median(t_ex)*1000:.0f}ms"
+              f"{'' if all(done) else f' (TIMEOUT in {repeats - sum(done)} of {repeats})'} "
+              f"{power} {name}", flush=True)
     with open("results.csv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=rows[0].keys())
         w.writeheader()
@@ -77,4 +116,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description="Compare all four solvers.")
+    parser.add_argument("--repeats", type=int, default=REPEATS,
+                        help="runs per solver and graph (default %(default)s)")
+    main(parser.parse_args().repeats)

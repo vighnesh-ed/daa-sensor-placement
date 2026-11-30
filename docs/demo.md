@@ -6,13 +6,13 @@
 
 ## Before you start
 
-Run everything from the repository root. Open the figures in an image viewer beforehand, so that nothing has to load during the talk. Check that the tests pass (about 10 seconds):
+Run everything from the repository root. Open the figures in an image viewer beforehand, so that nothing has to load during the talk. Check that the tests pass (about 20 seconds):
 
 ```bash
 python -m pytest -q
 ```
 
-Do **not** run the full benchmark live. It takes several minutes, because one random graph reaches the 60-second limit of the exact search. The plots are made from the saved `results.csv`, so they can be shown at once. Each other command below takes a few seconds (the longest, the weighted experiment, about 7). Times are measured on one laptop. If a command fails live, show the saved figure or text file named next to it.
+Do **not** run the full benchmark live. It takes about 10 minutes: every solver runs 3 times on every graph, and the largest random graphs take up to 45 seconds per run. The plots are made from the saved `results.csv`, so they can be shown at once. Each other command below takes a few seconds (the longest, the weighted experiment, about 15). Times are measured on one laptop. If a command fails live, show the saved figure or text file named next to it.
 
 ## 1. The problem (1 minute)
 
@@ -65,7 +65,7 @@ Then the wall, from the saved figure (the experiment itself is not run live):
 
 **Show:** `figures/exact_search_wall.png`.
 
-**Say:** random graphs with average degree 8 get 2 to 3 times slower for every 10 machines and hit the 10-second limit of this experiment at 160 machines. Hub-heavy graphs with about the same number of links take a quarter of a second there. The wall depends on the limit: with 60 seconds (the benchmark) two of three random graphs with 160 machines finish.
+**Say:** random graphs with average degree 8 get 2 to 3 times slower for every 10 machines and hit the 10-second limit of this experiment at 160 machines. Hub-heavy graphs with about the same number of links take 0.17 seconds there. The wall depends on the limit: with 60 seconds (the benchmark) all three random graphs with 160 machines finish, in 19 to 45 seconds.
 
 **Takeaway:** hardness depends on the structure of the network, not only on its size.
 
@@ -85,7 +85,7 @@ python -m experiments.weighted
 
 **Show:** `figures/weighted.png` and the last lines of the output.
 
-**Say:** core machines (the top 20% by degree) cost 5 and the rest cost 1. Taking the cheapest cover instead of the smallest one is on average 16.3% cheaper on hub-heavy graphs and 16.6% on random ones. Only the objective of the ILP changes; the backtracking search would need new rules.
+**Say:** core machines (the top 20% by degree) cost 5 and the rest cost 1. We compare the cheapest placement with the cheapest among the *smallest* placements. Looking for price instead of size is on average 14.6% cheaper on hub-heavy graphs and 12.8% on random ones, although it uses more sensors. Only the objective of the ILP changes; the backtracking search would need new rules.
 
 **Takeaway:** when prices differ, "fewest sensors" is the wrong question, and the ILP answers the right one without extra work.
 

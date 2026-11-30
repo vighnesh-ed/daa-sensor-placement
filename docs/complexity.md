@@ -71,7 +71,7 @@ The time limit does not change the complexity; it only stops the search early an
 The model (`ilp` in `sensorplace/vertex_cover.py`, written out for all three problems in `sensorplace/ilp_models.py`) has V binary variables and one constraint per edge (E constraints), so building it costs Θ(V+E) time and space. Solving it is the expensive part: the solver (PuLP with CBC) works by branch-and-bound on the LP relaxation, where each x_v is allowed to be any number between 0 and 1.
 
 - **Best case, polynomial:** if the LP optimum already has every x_v equal to 0 or 1, no branching is needed and the cost is that of solving one linear program, which is polynomial. This is guaranteed for bipartite graphs, where the constraint matrix is totally unimodular. For any graph, the LP optimum can be taken with every x_v in {0, 1/2, 1}; the fractional vertices are what force branching.
-- **Worst case, exponential:** vertex cover is NP-hard (`docs/np_completeness.md`), so no polynomial worst-case bound is known for any exact method, and for the ILP the search tree can have up to 2^V leaves, one per 0/1 assignment. In practice the LP bounds prune most of the tree, which is why the running time on real instances is an experimental question (`figures/ilp_runtime.png`). The measured answer is in part (f) of `docs/np_completeness.md`: 24 to 44 ms (mean per size) on hub-heavy, grid and real graphs, but seconds on random graphs with average degree 8 (9.3 to 24.4 s at n=160).
+- **Worst case, exponential:** vertex cover is NP-hard (`docs/np_completeness.md`), so no polynomial worst-case bound is known for any exact method, and for the ILP the search tree can have up to 2^V leaves, one per 0/1 assignment. In practice the LP bounds prune most of the tree, which is why the running time on real instances is an experimental question (`figures/ilp_runtime.png`). The measured answer is in part (f) of `docs/np_completeness.md`: 22 to 37 ms (mean per size) on hub-heavy, grid and real graphs, but seconds on random graphs with average degree 8 (5.1 to 18.3 s at n=160).
 - **Weights do not change this.** `cost=` only changes the objective, so the weighted problem has the same constraints and the same complexity class. That is why the ILP adapts to prices with no extra work, while the backtracking solver's pruning rules assume every machine costs the same.
 
 Space: the model is Θ(V+E); the memory used by the branch-and-bound tree is not bounded by this and depends on the solver.
@@ -110,13 +110,13 @@ Polynomial time has a price: the result is never worse than greedy, but it is **
 
 ## Timing check on growing n
 
-For `approx_matching` and `greedy_degree`, produced by `python -m experiments.complexity_timing` (graphs made of n/2 separate links, the worst case for `greedy_degree`; best of 3 runs; the absolute times are specific to the machine, the ratios are what matters). If a function is linear, doubling n should roughly double the time; if quadratic, roughly quadruple it.
+For `approx_matching` and `greedy_degree`, produced by `python -m experiments.complexity_timing` (graphs made of n/2 separate links, the worst case for `greedy_degree`; best of 3 runs; the absolute times are specific to the machine, the ratios are what matters; the script keeps itself on the fast cores). If a function is linear, doubling n should roughly double the time; if quadratic, roughly quadruple it.
 
 | n | approx_matching | greedy_degree |
 |---|---|---|
-| 2000 | 0.08 ms | 129 ms |
-| 4000 | 0.16 ms (x2.1) | 533 ms (x4.1) |
-| 8000 | 0.46 ms (x2.9) | 2229 ms (x4.2) |
-| 16000 | 0.78 ms (x1.7) | 9151 ms (x4.1) |
+| 2000 | 0.08 ms | 153 ms |
+| 4000 | 0.16 ms (x2.0) | 566 ms (x3.7) |
+| 8000 | 0.47 ms (x3.0) | 2313 ms (x4.1) |
+| 16000 | 0.96 ms (x2.0) | 9434 ms (x4.1) |
 
-`greedy_degree` quadruples at every doubling, as the derivation Θ(V²) predicts. `approx_matching` stays near doubling (the individual ratios are noisy because the times are below a millisecond), as expected for Θ(E).
+`greedy_degree` roughly quadruples at every doubling, as the derivation Θ(V²) predicts. `approx_matching` stays near doubling (the individual ratios are noisy because the times are below a millisecond), as expected for Θ(E).

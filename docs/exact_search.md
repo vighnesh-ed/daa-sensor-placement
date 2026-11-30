@@ -178,36 +178,36 @@ Limits: one graph per size and one family (sparse random graphs). On denser grap
 
 ### Setup
 
-`python -m experiments.wall`. One graph per size, n = 20, 40, 60, 80, 100, 120, 160, in two families: random with average degree about 8, and hub-heavy (preferential attachment with 4 links per new machine, which gives a similar number of links). The time limit was **10 s** per run.
+`python -m experiments.wall`. One graph per size, n = 20, 40, 60, 80, 100, 120, 160, in two families: random with average degree about 8, and hub-heavy (preferential attachment with 4 links per new machine, which gives a similar number of links). The time limit was **10 s** per run. Every graph was solved **3 times**, on mains power (columns `repeats` and `power`); the times are medians and the bars in the plot are the range of the 3 runs. Cover sizes were the same in every repeat, and so were the node counts of finished runs (the script checks both). The whole run is kept on the fast cores of the processor, for Python and for CBC (`use_fast_cores` in `experiments/machine_info.py`). Without this, Windows slows down a program without a window after a few seconds of work, which would penalise long runs, and the two methods by different factors. The machine is described in `docs/machine.md`.
 
 ### Log-scale plot
 
 ![Time of the exact search against n, both families](../figures/exact_search_wall.png)
 
-*Time on a log scale; the dashed line is 5 seconds. The random family climbs steadily and is stopped at n=160 (its last point is the limit, not a finishing time); the hub-heavy family stays below a third of a second.*
+*Median time on a log scale with the range of 3 runs; the dashed line is 5 seconds. The random family climbs steadily and is stopped at n=160 (the cross: the limit, not a finishing time); the hub-heavy family stays below 0.2 seconds.*
 
-From `figures/exact_search_wall.csv` (seconds):
+From `figures/exact_search_wall.csv` (median seconds; the ranges are in Table 8 of `RESEARCH_PAPER.md`):
 
 | n | 20 | 40 | 60 | 80 | 100 | 120 | 160 |
 |---|---|---|---|---|---|---|---|
-| random | 0.0005 | 0.0036 | 0.0170 | 0.1331 | 0.5992 | 4.0679 | stopped at 10 s |
-| hub-heavy | 0.0003 | 0.0012 | 0.0028 | 0.0057 | 0.0164 | 0.0218 | 0.2535 |
+| random | 0.0003 | 0.0022 | 0.0107 | 0.0609 | 0.3347 | 2.6667 | stopped at 10 s |
+| hub-heavy | 0.0002 | 0.0008 | 0.0022 | 0.0041 | 0.0119 | 0.0169 | 0.1728 |
 
 ### The wall for each graph family
 
-- **Random, average degree 8:** still under 5 s at n=120 (4.1 s) and stopped at 10 s at n=160, so it passes 5 seconds somewhere **between 120 and 160 vertices**. No size in between was run.
-- **Hub-heavy:** no wall found up to n=160 (0.25 s). The early statement that hub-heavy graphs stay fast at more than 300 vertices was not tested here, so it is not confirmed.
+- **Random, average degree 8:** still under 5 s at n=120 (2.7 s) and stopped at 10 s at n=160 in all 3 runs, so it passes 5 seconds somewhere **between 120 and 160 vertices**. No size in between was run.
+- **Hub-heavy:** no wall found up to n=160 (0.17 s). The early statement that hub-heavy graphs stay fast at more than 300 vertices was not tested here, so it is not confirmed.
 
-**The "wall" depends on the time limit.** A random graph of 160 vertices is "unsolvable" at 10 s (this experiment), and all three benchmark graphs of that size were at 5 s in an earlier run. In the current benchmark the limit is **60 s**, and two of the three finish, in 31.2 s and 57.2 s, while the third is stopped. So a limit moves the wall only a little: at x2.1 to x2.8 per 10 vertices, a limit six times larger (10 s to 60 s) buys roughly 17 to 24 more vertices. The comparison with the ILP on the graphs both finished is in `docs/np_completeness.md`, part (f) (task 2.5).
+**The "wall" depends on the time limit.** A random graph of 160 vertices is "unsolvable" at 10 s (this experiment). In the benchmark the limit is **60 s**, and all three of its random graphs of that size finish, in 33.7 s, 19.2 s and 44.9 s (`results.csv`). So a limit moves the wall only a little: at x2.2 to x2.8 per 10 vertices, a limit six times larger (10 s to 60 s) buys roughly 17 to 23 more vertices. The comparison with the ILP is in `docs/np_completeness.md`, part (f) (task 2.5).
 
 ### Growth per +10 vertices
 
 Printed by the script, using finished runs only. A factor x2 per +10 vertices means twice as slow for every 10 machines added.
 
-- **Random:** 20 to 40: x2.59, 40 to 60: x2.17, 60 to 80: x2.80, 80 to 100: x2.12, 100 to 120: x2.61. So roughly 2 to 3 times slower per +10 vertices at every step: steady multiplication, which is exponential growth.
-- **Hub-heavy:** 20 to 40: x2.19, 40 to 60: x1.50, 60 to 80: x1.44, 80 to 100: x1.70, 100 to 120: x1.15, 120 to 160: x1.85. Smaller and more uneven factors, on times that are a few milliseconds for most sizes and therefore noisy.
+- **Random:** 20 to 40: x2.78, 40 to 60: x2.20, 60 to 80: x2.38, 80 to 100: x2.34, 100 to 120: x2.82. So roughly 2 to 3 times slower per +10 vertices at every step: steady multiplication, which is exponential growth.
+- **Hub-heavy:** 20 to 40: x2.09, 40 to 60: x1.64, 60 to 80: x1.36, 80 to 100: x1.70, 100 to 120: x1.19, 120 to 160: x1.79. Smaller and more uneven factors, on times that are a few milliseconds for most sizes.
 
-Absolute times depend on the machine: the same code ran up to about twice as fast in an earlier run of this script (n=120 random: 2.8 s), and this run was on battery power. Node counts of finished runs were identical in both runs.
+Absolute times depend on the machine (`docs/machine.md`). The node counts in the CSV do not, except for a stopped run, where they only show how far it got.
 
 ## Local search (task 3.5)
 
