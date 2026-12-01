@@ -73,6 +73,12 @@ python -m pytest -q                # all tests should pass
 python -m experiments.benchmark    # about 10 minutes; writes results.csv
 ```
 
+To run the interactive web dashboard:
+```bash
+python -m pip install -r requirements-app.txt
+python -m streamlit run app/app.py
+```
+
 Run all commands from the repository root.
 
 ## Team and roles

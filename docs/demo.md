@@ -14,6 +14,16 @@ python -m pytest -q
 
 Do **not** run the full benchmark live. It takes about 10 minutes: every solver runs 3 times on every graph, and the largest random graphs take up to 45 seconds per run. The plots are made from the saved `results.csv`, so they can be shown at once. Each other command below takes a few seconds (the longest, the weighted experiment, about 15). Times are measured on one laptop. If a command fails live, show the saved figure or text file named next to it.
 
+### Interactive Web Dashboard
+
+To launch the interactive graphical frontend instead of (or alongside) the terminal demo:
+
+```bash
+python -m streamlit run app/app.py
+```
+
+The frontend provides interactive controls for sensor placement policies, compromised machine selection for min-cut attacker isolation, real-time solver comparisons across graph families, and research finding plots.
+
 ## 1. The problem (1 minute)
 
 **Show:** `figures/campus_min_cut.png`, ignoring the red dashes for now, or any drawing of the campus network.
